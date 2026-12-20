@@ -1,0 +1,37 @@
+{
+  "skills": {
+    "coordinated-omission": {
+      "commit": "35766f5523b532a7d4dbfaa951fd74451abda7f0",
+      "computedHash": "76745a1f605c889873fe648fae3abb81d2912fc7400c5fd70f83ad1d5eec24bd",
+      "installMode": "copy",
+      "skillPath": "skills/coordinated-omission/SKILL.md",
+      "source": "auralshin/coding-skills",
+      "sourceType": "github"
+    },
+    "index-design": {
+      "commit": "35766f5523b532a7d4dbfaa951fd74451abda7f0",
+      "computedHash": "d4d120d6e2365ac6ac0c4b0acca6b99dc7cd9293fe01c537a8d4f87720bf3db9",
+      "installMode": "copy",
+      "skillPath": "skills/index-design/SKILL.md",
+      "source": "auralshin/coding-skills",
+      "sourceType": "github"
+    },
+    "rust-best-practices": {
+      "commit": "7bb6475737811c4e20d6cee177d582b091ad44e0",
+      "computedHash": "7e12e68aa50152eb7ba9ea1f88ca5380c846ea0175f8ab6788bb79b7faf12ca0",
+      "installMode": "copy",
+      "skillPath": "skills/rust-best-practices/SKILL.md",
+      "source": "apollographql/skills",
+      "sourceType": "github"
+    },
+    "tail-latency": {
+      "commit": "35766f5523b532a7d4dbfaa951fd74451abda7f0",
+      "computedHash": "c8cc93128cd1bd7d7513a4a07699aee6933e358e4855c6e85678db6ac60c5e09",
+      "installMode": "copy",
+      "skillPath": "skills/tail-latency/SKILL.md",
+      "source": "auralshin/coding-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

@@ -1,0 +1,7 @@
+/target/
+/data/*.jsonl
+/data/*.bin
+/data/*.idx
+*.profraw
+*.profdata
+.DS_Store
