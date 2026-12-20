@@ -17,3 +17,4 @@ When opening this repository in a new session:
 - `tail-latency`
 - `coordinated-omission`
 - `e2e-testing-patterns`
+- `technical-writing`
