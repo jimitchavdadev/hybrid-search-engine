@@ -1,14 +1,20 @@
 # Project State — `hybrid-search-engine`
 
-- **Status**: Phase 1 Complete (Scaffold, docs, skills on `main`; ready to branch for Phase 2–4)
-- **Active Branch**: `main`
-- **Last Verified Command**: `npx skills add` audit checks passed
-- **Folder Size Cap**: < 1 GB (currently < 1 MB)
+- **Status**: Phases 1–4 Complete, benchmarked on 100,000 real AG News documents, and merged to `main`
+- **Active Branch**: `main` (merged from `feat/implementation-phases`)
+- **Last Verified Commands**:
+  - `cargo test`: 3/3 passed (`test_tokenizer_and_bm25_ranking`, `test_vector_exact_ivf_and_hnsw_recall`, `test_hybrid_fusion_and_persistence_roundtrip`)
+  - `cargo run --release -- bench --corpus data/ag_news_train.csv --limit 100000 --queries 100 --top-k 10`:
+    - Index 100k docs: BM25+Exact `1644.6 ms` | IVF(256 lists) `481.8 ms`
+    - BM25: `p50=592.4 us`, `p95=2249.1 us`
+    - Vector Exact: `p50=2351.6 us`, `p95=3356.8 us` (`Recall@10 = 1.000`)
+    - Vector IVF (`n_probe=32`): `p50=807.4 us`, `p95=1282.8 us` (`Recall@10 = 0.738`)
+    - Hybrid RRF fusion overhead: `p50=6.5 us`, `p95=8.9 us`
+- **Folder Size Cap**: < 1 GB (currently `67M` including `data/ag_news_train.csv` and `target/`)
 
 ## Where We Left Off
-Project scaffold, documentation, and local skills (`rust-best-practices`, `index-design`, `tail-latency`, `coordinated-omission`) are ready. Next step is branching from `main` to build the BM25 inverted index, HNSW vector index, hybrid fusion, and 100k-document recall/latency benchmark.
+Pure-Rust inverted index (BM25), exact + IVF + HNSW vector indexes, RRF/linear fusion, binary persistence, and 100k-doc benchmark are complete and verified.
 
-## Resume Checklist
-1. Read `PLAN.md` and check current git branch (`git status && git branch -a`).
-2. Run `cargo test`.
-3. Run `./scripts/fetch_corpus.py` (if `data/corpus_100k.jsonl` is not present) and `cargo run --release -- bench`.
+## Resume Checklist & Next Ideas
+1. Run `cargo test` and `./scripts/fetch_corpus.sh` (if `data/ag_news_train.csv` is missing).
+2. Next ideas: sweep `n_probe=64` vs `HNSW(ef_search=64)` on full 100k docs, and add SIMD (`std::arch::x86_64`) dot product + varint delta-encoded postings compression.
