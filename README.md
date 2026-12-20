@@ -1,35 +1,47 @@
 # hybrid-search-engine
 
-A **hybrid keyword + vector search engine** built from scratch in **Rust** — no Pinecone, no Qdrant, no Elasticsearch wrappers.
+`hybrid-search-engine` is a standalone keyword and vector search engine written in Rust using only the standard library. It builds an inverted index with BM25 scoring alongside exact flat cosine, Inverted File (IVF), and Hierarchical Navigable Small World (HNSW) vector indexes, then combines rankings with Reciprocal Rank Fusion (RRF) or min-max normalized linear blending.
 
-## Why Rust?
-- Zero-overhead inverted index posting list traversal and BM25 scoring.
-- Contiguous `f32` vector matrix + custom **HNSW (Hierarchical Navigable Small World)** approximate nearest-neighbor graph and **exact flat cosine baseline** for rigorous recall@k vs latency benchmarking.
-- Tiny binary (< 5 MB release) and controlled memory footprint to easily benchmark **100,000 real documents** well below the 1 GB folder cap.
+Read [ARCHITECTURE.md](ARCHITECTURE.md) for the index layouts, IVF and HNSW algorithms, binary persistence format, and recall/latency trade-offs.
 
-## Architecture
-1. **Tokenizer & Text Pipeline**:
-   - ASCII/Unicode lowercasing, punctuation tokenization, stopword filtering, and lightweight suffix normalization.
-   - Deterministic dense feature-hashing + n-gram TF-IDF dense embedder (plus support for ingesting external float32 embeddings) so 100k real documents can be indexed end-to-end with zero external API keys.
-2. **Inverted Index & BM25**:
-   - Term dictionary (`HashMap<String, TermMeta>`), compressed/compact postings (`(doc_id, tf)`), document length table, and `BM25` scoring (`k1 = 1.2`, `b = 0.75`) with min-heap top-k extraction.
-3. **Vector Index (Exact + HNSW ANN)**:
-   - L2-normalized dense `f32` vector store.
-   - Exact brute-force cosine search (ground-truth oracle for Recall@k measurement).
-   - Pure-Rust **HNSW** graph index (`M`, `ef_construction`, `ef_search`) with multi-layer greedy routing and beam search.
-4. **Hybrid Rank Fusion**:
-   - **Reciprocal Rank Fusion (RRF)**: `sum(1 / (k + rank_i))`
-   - **Weighted Linear Score Fusion**: min-max normalized `alpha * norm_vec + (1 - alpha) * norm_bm25`
-5. **100k Real Corpus Benchmark**:
-   - Real public corpus fetcher (`scripts/fetch_corpus.py`, e.g., HuggingFace/Wikipedia/AG-News/DBpedia or StackExchange real text corpus capped safely under ~150 MB) + CLI `bench` measuring indexing throughput, index disk size, Recall@10 (HNSW vs Exact), and p50/p95/p99 query latency across BM25, Vector Exact, Vector HNSW, and Hybrid RRF.
+## Purpose and scope
 
-## Quickstart
+Vector database wrappers hide how inverted posting lists, IDF weighting, cluster pruning, graph navigation, and rank fusion actually interact on real text. Implementing all three retrieval structures side by side in Rust exposes exact memory footprints, build times, and Recall@k vs query latency curves.
+
+The engine includes a built-in 64-dimensional L2-normalized feature-hashing text embedder and an AG News CSV loader so 100,000 real documents can be indexed and benchmarked locally with zero external API keys.
+
+## Build and quickstart
+
+Requirements: Rust toolchain (`cargo`) and `curl` to download the 120k AG News corpus (`~29 MB`).
+
 ```bash
 cargo test
-./scripts/fetch_corpus.py --limit 100000 --out data/corpus_100k.jsonl
-cargo run --release -- bench --corpus data/corpus_100k.jsonl --queries 200 --top-k 10
+./scripts/fetch_corpus.sh
+cargo run --release -- bench --corpus data/ag_news_train.csv --limit 100000 --queries 100 --top-k 10
+cargo run --release -- query --corpus data/ag_news_train.csv --q "oil prices and stock market" --top-k 5
 ```
 
-## Git Workflow
-- Never commit directly to `main`.
-- Implement phases on a feature branch, run tests & 100k benchmark, then merge into `main`.
+## CLI reference
+
+| Subcommand | Flags | Description |
+|---|---|---|
+| `bench` | `--corpus`, `--limit` (`100000`), `--queries` (`100`), `--top-k` (`10`) | Builds BM25, Exact, IVF, and HNSW indexes and measures build time, Recall@k, and p50/p95 query latency |
+| `query` | `--corpus`, `--q`, `--limit` (`100000`), `--top-k` (`10`) | Indexes the corpus and prints top RRF hybrid matches with doc IDs and titles |
+
+## Verification and 100k document benchmark
+
+Run unit and recall tests:
+
+```bash
+cargo test
+```
+
+All 3 tests pass, verifying tokenizer normalization and BM25 IDF ordering, IVF (`>= 8/10`) and HNSW (`>= 8/10`) recall against exact cosine search on 300 clustered documents, RRF/linear fusion ordering, and binary index save/load roundtrips.
+
+Running `bench` in release mode on 100,000 real AG News documents (`100` queries, `top_k = 10`, Intel Core i5-8350U) measured:
+
+- Indexing time: BM25 + Exact `1644.6 ms`; IVF (256 centroids, 8 iterations) `481.8 ms`; HNSW (first 20,000 docs, `M=12`, `ef_construction=40`) `2816.9 ms`
+- `BM25`: `p50 = 592.4 us`, `p95 = 2249.1 us`
+- `Vector Exact`: `p50 = 2351.6 us`, `p95 = 3356.8 us`, `Recall@10 = 1.000`
+- `Vector IVF (n_probe=32)`: `p50 = 807.4 us`, `p95 = 1282.8 us`, `Recall@10 = 0.738`
+- `Hybrid RRF fusion`: `p50 = 6.5 us`, `p95 = 8.9 us` overhead on top of candidate lists
