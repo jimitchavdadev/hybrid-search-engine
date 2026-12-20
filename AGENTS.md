@@ -16,3 +16,4 @@ When opening this repository in a new session:
 - `index-design`
 - `tail-latency`
 - `coordinated-omission`
+- `e2e-testing-patterns`

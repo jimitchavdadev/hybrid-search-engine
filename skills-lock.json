@@ -8,6 +8,14 @@
       "source": "auralshin/coding-skills",
       "sourceType": "github"
     },
+    "e2e-testing-patterns": {
+      "commit": "ec7a90c03fcb6a453bf79e14de611b23d04c1c53",
+      "computedHash": "4cbd1f5464140eceee76fb75df11e3a30a4d6b3386bfc51af062688aaa425d92",
+      "installMode": "copy",
+      "skillPath": "plugins/developer-essentials/skills/e2e-testing-patterns/SKILL.md",
+      "source": "wshobson/agents",
+      "sourceType": "github"
+    },
     "index-design": {
       "commit": "35766f5523b532a7d4dbfaa951fd74451abda7f0",
       "computedHash": "d4d120d6e2365ac6ac0c4b0acca6b99dc7cd9293fe01c537a8d4f87720bf3db9",
